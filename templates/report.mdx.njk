@@ -1,0 +1,241 @@
+import {
+  KPICard,
+  Chart,
+  MetricGrid,
+  Callout,
+  DataTable,
+} from "@aganitha/report-framework";
+
+# {{ metadata.reportTitle | default("PubMed Research Analysis Report") }}
+
+<Callout type="info" title="Report Overview">
+This comprehensive bibliometric analysis examines **{{ stats.totalArticles | number_format }} peer-reviewed articles** from PubMed, spanning **{{ stats.publicationTrends.earliestYear }}-{{ stats.publicationTrends.latestYear }}**. Generated on {{ metadata.generatedAt | date_format('long') }}.
+</Callout>
+
+---
+
+## Executive Summary
+
+{{ summary_md }}
+
+---
+
+## Key Metrics Dashboard
+
+<MetricGrid
+  metrics={[
+    {
+      label: "Total Articles",
+      value: {{ stats.totalArticles }},
+      color: "text-blue-500",
+      trend: "+{{ ((stats.totalArticles / 100) * 100) | round(0) }}%"
+    },
+    {
+      label: "Publication Years",
+      value: "{{ stats.publicationTrends.earliestYear }}-{{ stats.publicationTrends.latestYear }}",
+      color: "text-green-500",
+      subtitle: "{{ stats.publicationTrends.latestYear - stats.publicationTrends.earliestYear }} year span"
+    },
+    {
+      label: "Unique Journals",
+      value: {{ stats.journalStats.totalUniqueJournals }},
+      color: "text-purple-500",
+      subtitle: "Publication venues"
+    },
+    {
+      label: "Unique Authors",
+      value: {{ stats.authorStats.totalUniqueAuthors }},
+      color: "text-orange-500",
+      subtitle: "Research contributors"
+    },
+    {
+      label: "MeSH Terms",
+      value: {{ stats.meshTermStats.totalUniqueMeshTerms }},
+      color: "text-pink-500",
+      subtitle: "Research topics"
+    },
+    {
+      label: "Avg. Authors/Article",
+      value: {{ (stats.authorStats.totalUniqueAuthors / stats.totalArticles) | round(1) }},
+      color: "text-indigo-500",
+      subtitle: "Collaboration metric"
+    },
+  ]}
+  columns={3}
+/>
+
+---
+
+## Key Findings
+
+<Callout type="success" title="Research Highlights">
+
+{{ key_findings }}
+
+</Callout>
+
+---
+
+## Research Summary
+
+{{ research_summary }}
+
+---
+
+## Publication Trends Analysis
+
+<Callout type="info" title="Temporal Distribution">
+Publication activity from {{ stats.publicationTrends.earliestYear }} to {{ stats.publicationTrends.latestYear }} showing research evolution over {{ stats.publicationTrends.latestYear - stats.publicationTrends.earliestYear }} years.
+</Callout>
+
+{% if stats.publicationTrends.yearlyDistribution | length > 0 %}
+<Chart
+  type="line"
+  data={[
+    {% for year in stats.publicationTrends.yearlyDistribution %}
+    { name: '{{ year.year }}', value: {{ year.count }}, publications: {{ year.count }} }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ]}
+  title="Publications Over Time ({{ stats.publicationTrends.earliestYear }}-{{ stats.publicationTrends.latestYear }})"
+  height={400}
+  dataKey="value"
+  xAxisKey="name"
+/>
+{% else %}
+<p className="text-gray-500 italic">No publication trend data available.</p>
+{% endif %}
+
+{{ research_trends_md }}
+
+---
+
+## Research Focus Areas
+
+<Callout type="warning" title="MeSH Term Analysis">
+The most frequently occurring Medical Subject Headings reveal the dominant research themes in this corpus.
+</Callout>
+
+### Top Research Terms
+
+{% if stats.meshTermStats.topMeshTerms | length > 0 %}
+<DataTable
+  headers={['Rank', 'MeSH Term', 'Article Count', 'Percentage']}
+  rows={[
+    {% for term in stats.meshTermStats.topMeshTerms | slice(0, 15) %}
+    ['{{ loop.index }}', '{{ term.term | replace("'", "\\'") }}', '{{ term.count | number_format }}', '{{ (term.count / stats.totalArticles * 100) | round(1) }}%']{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ]}
+  striped={true}
+  hoverable={true}
+/>
+{% endif %}
+
+{% if stats.meshTermStats.topMeshTerms | length >= 8 %}
+<div className="my-8">
+<Chart
+  type="bar"
+  data={[
+    {% for term in stats.meshTermStats.topMeshTerms | slice(0, 10) %}
+    { name: '{{ term.term | truncate(25) | replace("'", "\\'") }}', value: {{ term.count }} }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ]}
+  title="Top 10 Research Areas"
+  height={350}
+  dataKey="value"
+  xAxisKey="name"
+/>
+</div>
+{% endif %}
+
+---
+
+## Leading Journals
+
+<Callout type="success" title="Publication Venues">
+The top journals by publication count, representing the primary outlets for this research area.
+</Callout>
+
+{% if stats.journalStats.topJournals | length > 0 %}
+<Chart
+  type="bar"
+  data={[
+    {% for journal in stats.journalStats.topJournals | slice(0, 12) %}
+    { name: '{{ journal.journal | truncate(30) | replace("'", "\\'") }}', value: {{ journal.count }} }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ]}
+  title="Top 12 Journals by Publication Count"
+  height={450}
+  dataKey="value"
+  xAxisKey="name"
+/>
+{% endif %}
+
+---
+
+## Research Community
+
+{{ collaboration_md }}
+
+{% if stats.authorStats.topAuthors | length > 0 %}
+### Most Prolific Authors
+
+<DataTable
+  headers={['Rank', 'Author Name', 'Publications']}
+  rows={[
+    {% for author in stats.authorStats.topAuthors | slice(0, 15) %}
+    ['{{ loop.index }}', '{{ author.name | replace("'", "\\'") }}', '{{ author.count }}']{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ]}
+  striped={true}
+  hoverable={true}
+/>
+{% endif %}
+
+{{ author_insights }}
+
+---
+
+## Methodology
+
+<Callout type="info" title="Analysis Methodology">
+
+This bibliometric analysis examined **{{ stats.totalArticles | number_format }} peer-reviewed articles** indexed in PubMed. The dataset encompasses publications from **{{ stats.publicationTrends.earliestYear }}** to **{{ stats.publicationTrends.latestYear }}**, representing **{{ stats.publicationTrends.latestYear - stats.publicationTrends.earliestYear }} years** of research activity.
+
+**Data Scope:**
+- **Journals:** {{ stats.journalStats.totalUniqueJournals | number_format }} unique publication venues
+- **Authors:** {{ stats.authorStats.totalUniqueAuthors | number_format }} unique researchers
+- **Research Topics:** {{ stats.meshTermStats.totalUniqueMeshTerms | number_format }} MeSH terms
+- **Temporal Span:** {{ stats.publicationTrends.latestYear - stats.publicationTrends.earliestYear }}-year period
+
+</Callout>
+
+---
+
+## Report Metadata
+
+<div className="bg-gray-50 rounded-lg p-6 border border-gray-200 mt-8">
+  <div className="grid grid-cols-2 gap-4">
+    <div>
+      <p className="text-sm text-gray-600 font-semibold">Generated</p>
+      <p className="text-gray-900">{{ metadata.generatedAt | date_format('long') }}</p>
+    </div>
+    <div>
+      <p className="text-sm text-gray-600 font-semibold">Pipeline</p>
+      <p className="text-gray-900">{{ metadata.pluginId }}</p>
+    </div>
+    <div>
+      <p className="text-sm text-gray-600 font-semibold">Report Type</p>
+      <p className="text-gray-900">{{ metadata.reportType }}</p>
+    </div>
+    <div>
+      <p className="text-sm text-gray-600 font-semibold">Framework</p>
+      <p className="text-gray-900">{{ metadata.author }}</p>
+    </div>
+  </div>
+</div>
+
+---
+
+<Callout type="success" title="End of Report">
+This report was automatically generated using AI-assisted bibliometric analysis with the Report Framework.
+</Callout>
